@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: read # pushes use TOKEN_FOR_GITHUB, not GITHUB_TOKEN
+      contents: write # push release tag + create GitHub Release (built-in GITHUB_TOKEN; no PAT)
       id-token: write # npm trusted publishing (OIDC); no npm token secret
     steps:
       - name: Checkout
@@ -44,7 +44,7 @@ jobs:
         run: npm run build
       - name: Release
         env:
-          GITHUB_TOKEN: ${{ secrets.TOKEN_FOR_GITHUB }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DRY_RUN: ${{ inputs.dry-run && 'true' || 'false' }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then
