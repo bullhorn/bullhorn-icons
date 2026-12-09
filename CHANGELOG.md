@@ -1,3 +1,5 @@
+> Releases after 3.5.0 are documented in [GitHub Releases](https://github.com/bullhorn/bullhorn-icons/releases).
+
 # [3.5.0](https://github.com/bullhorn/bullhorn-icons/compare/v3.4.0...v3.5.0) (2026-11-10)
 
 
