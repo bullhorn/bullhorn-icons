@@ -1,39 +1,61 @@
 name: Release
-permissions:
-  contents: write
 on:
   push:
     branches:
       - main
-      - next
-      - beta
-      - alpha
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        type: boolean
+        description: Dry Run (no tag, no publish)
+        default: true
+
+# One release at a time per branch. Dry runs get their own group so a queued dry run
+# can never replace (cancel) a queued real release.
+concurrency:
+  group: release-${{ github.ref }}-${{ inputs.dry-run && 'dry' || 'real' }}
+  cancel-in-progress: false
+
+permissions: {}
+
 jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # pushes use TOKEN_FOR_GITHUB, not GITHUB_TOKEN
+      id-token: write # npm trusted publishing (OIDC); no npm token secret
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.2
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Setup Node.js
-        uses: actions/setup-node@v6.3.0
+        uses: actions/setup-node@v6
         with:
-          node-version: 24
+          node-version: 24 # matches .nvmrc
+          cache: 'npm'
+      # Skips dependency install hooks only (ttf2woff2 falls back to its JS build; verified).
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Build
         run: npm run build
       - name: Release
         env:
           GITHUB_TOKEN: ${{ secrets.TOKEN_FOR_GITHUB }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npx semantic-release
+          DRY_RUN: ${{ inputs.dry-run && 'true' || 'false' }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            npx semantic-release --dry-run
+          else
+            npx semantic-release
+          fi
       - name: Deploy to Github Pages
-        if: github.ref == 'refs/heads/main'
+        # GITHUB_TOKEN is read-only here, so push with TOKEN_FOR_GITHUB.
+        if: github.ref == 'refs/heads/main' && !inputs.dry-run
         uses: JamesIves/github-pages-deploy-action@v4.8.0
         with:
           folder: fonts
-      
+          token: ${{ secrets.TOKEN_FOR_GITHUB }}
