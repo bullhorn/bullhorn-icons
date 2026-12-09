@@ -52,10 +52,25 @@ jobs:
           else
             npx semantic-release
           fi
-      - name: Deploy to Github Pages
-        # GITHUB_TOKEN is read-only here, so push with TOKEN_FOR_GITHUB.
+      - name: Upload GitHub Pages artifact
         if: github.ref == 'refs/heads/main' && !inputs.dry-run
-        uses: JamesIves/github-pages-deploy-action@v4.8.0
+        uses: actions/upload-pages-artifact@v5
         with:
-          folder: fonts
-          token: ${{ secrets.TOKEN_FOR_GITHUB }}
+          path: fonts
+  pages:
+    name: Deploy GitHub Pages
+    needs: release
+    if: github.ref == 'refs/heads/main' && !inputs.dry-run
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Official Pages deploy: no branch push, no write token. Repo Pages source must be "GitHub Actions".
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
